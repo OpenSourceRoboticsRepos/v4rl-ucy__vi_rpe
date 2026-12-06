@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+<!-- Headless VI-RPE demo on a synthetic sequence (see docker/sim/). Pipeline as in the paper:
+     slave camera -> pf_mpe (LED detection + P3P + particle filter) -> vi_rpe (REF mode, master odometry)
+     -> ethzasl_msf pose_sensor (fusion with slave IMU). -->
+<launch>
+  <arg name="duration" default="60.0"/>
+  <arg name="rtf" default="1.0"/>
+  <arg name="pf_output" default="log"/>
+  <arg name="false_detections" default="0"/>
+  <param name="use_sim_time" value="true"/>
+
+  <node pkg="vi_rpe" type="virpe_sim.py" name="virpe_sim" output="screen">
+    <param name="duration" value="$(arg duration)"/>
+    <param name="real_time_factor" value="$(arg rtf)"/>
+  </node>
+
+  <!-- PF-MPE (VIS4ROB-lab/pf_monocular_pose_estimator), parameters from its UAV_Target.launch -->
+  <node pkg="pf_mpe" type="pf_mpe" name="pf_mpe" output="$(arg pf_output)">
+    <remap from="src_image_raw" to="/slave/cam/image_raw/compressed"/>
+    <remap from="src_camera_info" to="/slave/cam/camera_info"/>
+    <rosparam command="load" file="$(find vi_rpe)/parameters/markers/s900_v1_frontal.yaml"/>
+    <param name="threshold_value" value="140"/>
+    <param name="gaussian_sigma" value="0.6"/>
+    <param name="min_blob_area" value="20"/>
+    <param name="max_blob_area" value="160"/>
+    <param name="max_width_height_distortion" value="0.7"/>
+    <param name="max_circular_distortion" value="0.7"/>
+    <param name="back_projection_pixel_tolerance" value="5"/>
+    <param name="nearest_neighbour_pixel_tolerance" value="7"/>
+    <param name="certainty_threshold" value="1"/>
+    <param name="valid_correspondence_threshold" value="0.5"/>
+    <param name="roi_border_thickness" value="20"/>
+    <param name="number_of_occlusions" value="0"/>
+    <param name="number_of_false_detections" value="$(arg false_detections)"/>
+    <param name="active_markers" value="true"/>
+    <param name="numUAV" value="1"/>
+    <param name="numberOfMarkersUAV1" value="5"/>
+    <param name="numberOfMarkersUAV2" value="0"/>
+    <param name="numberOfMarkersUAV3" value="0"/>
+    <param name="numberOfMarkersUAV4" value="0"/>
+    <param name="bUseParticleFilter" value="true"/>
+    <param name="N_Particle" value="100"/>
+    <param name="maxAngularNoise" value="0.015"/>
+    <param name="minAngularNoise" value="-0.015"/>
+    <param name="maxTransitionNoise" value="0.015"/>
+    <param name="minTransitionNoise" value="-0.015"/>
+    <param name="back_projection_pixel_tolerance_PF" value="4"/>
+    <param name="useOnlineExposeTimeControl" value="false"/>
+    <param name="bUseCamPos" value="false"/>
+  </node>
+
+  <!-- VI-RPE node (this repository), mode REF, remaps as in launch/vi_rpe.launch -->
+  <node pkg="vi_rpe" type="vi_rpe" name="vi_rpe" output="screen" clear_params="true">
+    <remap from="slave_rel_pose_in" to="/pf_mpe/estimated_pose_UAV1"/>
+    <remap from="master_odom_in" to="/master/odometry"/>
+    <remap from="slave_msf_odom" to="/msf_core/odometry"/>
+    <remap from="slave_msf_pose_after_update" to="/msf_core/pose_after_update"/>
+    <param name="mode" value="1"/>
+  </node>
+
+  <!-- ethzasl_msf pose sensor fed with the VI-RPE relative pose + slave IMU -->
+  <node pkg="msf_updates" type="pose_sensor" name="msf_pose_sensor" output="log" clear_params="true">
+    <remap from="msf_core/imu_state_input" to="/slave/imu"/>
+    <remap from="msf_updates/pose_with_covariance_input" to="/vi_rpe/pose_with_covariance_out"/>
+    <rosparam file="$(find vi_rpe)/parameters/icarus/msf_parameters_sim_visensor_frontal.yaml"/>
+    <rosparam file="$(find vi_rpe)/docker/msf_demo_overrides.yaml"/>
+  </node>
+
+  <node pkg="vi_rpe" type="virpe_eval.py" name="virpe_eval" output="screen" required="true">
+    <param name="duration" value="$(arg duration)"/>
+  </node>
+</launch>
