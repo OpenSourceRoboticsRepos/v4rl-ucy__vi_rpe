@@ -85,7 +85,8 @@ With 3 false detections per frame, pf_mpe's mean processing time was 14.8 ms per
 ## How to reproduce
 
 ```bash
-cd /data/ecervera/OSRR/RAL/2018/repos/v4rl-ucy__vi_rpe
+git clone -b osrr-replication https://github.com/OpenSourceRoboticsRepos/v4rl-ucy__vi_rpe.git
+cd v4rl-ucy__vi_rpe
 docker build --progress=plain -t osrr/v4rl-ucy__vi_rpe:demo .
 docker run --rm --name osrr_virpe -e ROS_DOMAIN_ID=257 osrr/v4rl-ucy__vi_rpe:demo
 # options: -e DEMO_DURATION=60 -e DEMO_RTF=1.0 -e PF_FALSE_DETECTIONS=1 -v $PWD/out:/out (msf_vs_gt.csv + first frame)
