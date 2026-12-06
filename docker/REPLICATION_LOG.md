@@ -10,7 +10,7 @@ ros: ROS 1 Melodic (upstream tested on Indigo)
 upstream_docker: none
 replication_files: CLAUDE.md, Dockerfile, docker/run_demo.sh, docker/demo.launch, docker/msf_demo_overrides.yaml, docker/sim/virpe_traj.py, docker/sim/virpe_sim.py, docker/sim/virpe_eval.py
 base_image: ros:melodic-perception-bionic
-gpu_required: no
+gpu_required: "no"
 data: synthetic (no recorded data published; a 60 s LED-constellation + IMU sequence with ground truth is generated in the container)
 demo: synthetic master/slave UAV sequence -> pf_mpe (LED detection + P3P + particle filter) -> vi_rpe (REF mode) -> ethzasl_msf pose_sensor (IMU fusion); errors vs ground truth
 run_command: docker build --progress=plain -t osrr/v4rl-ucy__vi_rpe:demo . && docker run --rm --name osrr_virpe -e ROS_DOMAIN_ID=257 osrr/v4rl-ucy__vi_rpe:demo
@@ -20,7 +20,7 @@ fixes: pinned all ethz-asl/VIS4ROB-lab dependencies by commit; CATKIN_IGNORE min
 image_size: 2.45 GB
 build_minutes: 4
 work_minutes: 30
-date: 2026-12-06
+date: "2026-12-06"
 ---
 
 ## Summary
